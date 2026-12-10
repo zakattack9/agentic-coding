@@ -24,11 +24,7 @@ dur_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;173m'; fi; }  
 git_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;150m'; fi; }     # soft green
 cost_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;222m'; fi; }    # light gold
 session_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;194m'; fi; } # light green
-sessid_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;103m'; fi; }  # muted periwinkle-gray
-ostyle_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;139m'; fi; }  # muted mauve-gray
-name_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;109m'; fi; }    # muted slate teal
 socket_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;189m'; fi; }  # pale lavender
-email_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;102m'; fi; }   # muted gray-blue
 
 rst() { if [ "$use_color" -eq 1 ]; then printf '\033[0m'; fi; }
 
@@ -255,20 +251,20 @@ seg dur_color "$dur_txt"
 seg cost_color "\$$total_cost"
 seg ram_color "$ram_usage"
 
-# row 3: account email, cc version, session id, session name, output style
+# row 3 (all gray): account email, cc version, session id, session name, output style
 new_line
-[ -n "$account_email" ] && seg email_color "$account_email"
+[ -n "$account_email" ] && seg style_color "$account_email"
 if [ -n "$cc_version" ] && [ "$cc_version" != "null" ]; then
   seg style_color "v$cc_version"
 fi
 if [ -n "$session_id" ] && [ "$session_id" != "null" ]; then
-  seg sessid_color "$session_id"
+  seg style_color "$session_id"
 fi
 if [ -n "$session_short" ]; then
-  seg name_color "$session_short"
+  seg style_color "$session_short"
 fi
 if [ -n "$output_style" ] && [ "$output_style" != "null" ]; then
-  seg ostyle_color "$output_style"
+  seg style_color "$output_style"
 fi
 
 printf '%s\n' "$out"
