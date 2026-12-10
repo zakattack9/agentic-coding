@@ -35,6 +35,8 @@ if command -v jq >/dev/null 2>&1; then
   model_name=$(echo "$input" | jq -r '.model.display_name // "Claude"' 2>/dev/null)
   cc_version=$(echo "$input" | jq -r '.version // ""' 2>/dev/null)
   session_id=$(echo "$input" | jq -r '.session_id // ""' 2>/dev/null)
+  # the session's title (auto-generated or set with /rename or --name)
+  session_title=$(echo "$input" | jq -r '.session_name // ""' 2>/dev/null)
   output_style=$(echo "$input" | jq -r '.output_style.name // ""' 2>/dev/null)
   # .effort.level is absent (not null) when the model doesn't support effort
   effort_level=$(echo "$input" | jq -r '.effort.level // ""' 2>/dev/null)
@@ -50,6 +52,7 @@ else
   model_name="Claude"
   cc_version=""
   session_id=""
+  session_title=""
   output_style=""
   effort_level=""
   ctx_pct=0
@@ -76,31 +79,12 @@ if [ "$has_jq" -eq 1 ] && [ -r "$HOME/.config/brain/home" ]; then
   fi
 fi
 
-# ---- session name ----
-# The short name Claude Code derives for a session from its folder (e.g. "presspoint-8e"),
-# read from <config dir>/sessions/<pid>.json while its nameSource is "derived". Claude Code
-# replaces it when the session gets a title (auto or /rename), so each one seen is kept in
-# <config dir>/statusline-names/<session id> and shown from there after that. A session
-# whose short name was never seen shows none.
+# ---- session file ----
+# This session's record in <config dir>/sessions/<pid>.json, which holds its socket path.
 conf_dir=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
 sess_file=""
 if [ "$has_jq" -eq 1 ] && [ -n "$session_id" ] && [ "$session_id" != "null" ]; then
   sess_file=$(grep -lF "\"$session_id\"" "$conf_dir"/sessions/*.json 2>/dev/null | head -1)
-fi
-session_short=""
-if [ -n "$session_id" ] && [ "$session_id" != "null" ]; then
-  name_dir="$conf_dir/statusline-names"
-  [ -n "$sess_file" ] && session_short=$(jq -r 'select(.nameSource == "derived") | .name // ""' "$sess_file" 2>/dev/null)
-  if [ -n "$session_short" ]; then
-    saved=""
-    [ -r "$name_dir/$session_id" ] && read -r saved < "$name_dir/$session_id"
-    if [ "$saved" != "$session_short" ]; then
-      mkdir -p "$name_dir" 2>/dev/null && printf '%s\n' "$session_short" > "$name_dir/$session_id" 2>/dev/null
-      find "$name_dir" -type f -mtime +30 -delete 2>/dev/null # forget sessions not seen for 30 days
-    fi
-  elif [ -r "$name_dir/$session_id" ]; then
-    read -r session_short < "$name_dir/$session_id"
-  fi
 fi
 
 # ---- socket ID ----
@@ -251,7 +235,7 @@ seg dur_color "$dur_txt"
 seg cost_color "\$$total_cost"
 seg ram_color "$ram_usage"
 
-# row 3 (all gray): account email, cc version, session id, session name, output style
+# row 3 (all gray): account email, cc version, session id, session title, output style
 new_line
 [ -n "$account_email" ] && seg style_color "$account_email"
 if [ -n "$cc_version" ] && [ "$cc_version" != "null" ]; then
@@ -260,8 +244,8 @@ fi
 if [ -n "$session_id" ] && [ "$session_id" != "null" ]; then
   seg style_color "$session_id"
 fi
-if [ -n "$session_short" ]; then
-  seg style_color "$session_short"
+if [ -n "$session_title" ] && [ "$session_title" != "null" ]; then
+  seg style_color "$session_title"
 fi
 if [ -n "$output_style" ] && [ "$output_style" != "null" ]; then
   seg style_color "$output_style"
