@@ -17,13 +17,11 @@ dir_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;117m'; fi; }  
 model_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;147m'; fi; }   # light purple
 version_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;189m'; fi; } # pale lavender
 sep_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;249m'; fi; }     # light gray
-style_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;245m'; fi; }   # gray
-ram_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;175m'; fi; }    # pastel pink (dimmer than the main metrics)
-ctx_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;186m'; fi; }    # soft yellow
-dur_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;173m'; fi; }    # pastel salmon-orange (dimmer than the main metrics)
+style_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;244m'; fi; }  # dim gray (row 3)
+metric_gray() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;245m'; fi; }  # gray (row 2 duration, cost, ram)
+ctx_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;194m'; fi; }    # light green
 git_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;116m'; fi; }    # soft teal
-cost_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;108m'; fi; }   # pastel sage (dimmer than the main metrics)
-session_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;194m'; fi; } # light green
+session_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;186m'; fi; } # soft yellow
 socket_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;150m'; fi; } # soft green
 
 rst() { if [ "$use_color" -eq 1 ]; then printf '\033[0m'; fi; }
@@ -247,9 +245,9 @@ else
   seg session_color "No ongoing session"
 fi
 [ -n "$socket_txt" ] && seg socket_color "$socket_txt"
-seg dur_color "$dur_txt"
-seg cost_color "\$$total_cost"
-seg ram_color "$ram_usage"
+seg metric_gray "$dur_txt"
+seg metric_gray "\$$total_cost"
+seg metric_gray "$ram_usage"
 
 # row 3 (all gray): account email, cc version, session id, output style
 row=3
