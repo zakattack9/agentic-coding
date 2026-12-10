@@ -115,7 +115,7 @@ socket_txt=""
 if [ -n "$sess_file" ]; then
   sock_path=$(jq -r '.messagingSocketPath // ""' "$sess_file" 2>/dev/null)
   case "$sock_path" in
-    /tmp/cc-socks/*.sock) sock_id=${sock_path#/tmp/cc-socks/}; socket_txt="socket ${sock_id%.sock}" ;;
+    /tmp/cc-socks/*.sock) sock_id=${sock_path#/tmp/cc-socks/}; socket_txt="sock ${sock_id%.sock}" ;;
     ?*) socket_txt="uds:$sock_path" ;;
   esac
 fi
@@ -255,8 +255,9 @@ seg dur_color "$dur_txt"
 seg cost_color "\$$total_cost"
 seg ram_color "$ram_usage"
 
-# row 3: cc version, session id, session name, output style, account email
+# row 3: account email, cc version, session id, session name, output style
 new_line
+[ -n "$account_email" ] && seg email_color "$account_email"
 if [ -n "$cc_version" ] && [ "$cc_version" != "null" ]; then
   seg style_color "v$cc_version"
 fi
@@ -269,6 +270,5 @@ fi
 if [ -n "$output_style" ] && [ "$output_style" != "null" ]; then
   seg ostyle_color "$output_style"
 fi
-[ -n "$account_email" ] && seg email_color "$account_email"
 
 printf '%s\n' "$out"
