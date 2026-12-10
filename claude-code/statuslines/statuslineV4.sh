@@ -18,11 +18,11 @@ model_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;147m'; fi; }
 version_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;186m'; fi; } # soft yellow
 sep_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;249m'; fi; }     # light gray
 style_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;245m'; fi; }   # gray
-ram_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;139m'; fi; }    # muted mauve-pink (dim: secondary metric)
+ram_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;132m'; fi; }    # muted rose (dim: secondary metric)
 ctx_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;116m'; fi; }     # soft teal
-dur_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;137m'; fi; }    # muted tan-salmon (dim: secondary metric)
+dur_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;98m'; fi; }     # muted violet (dim: secondary metric)
 git_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;150m'; fi; }     # soft green
-cost_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;136m'; fi; }   # muted amber (dim: secondary metric)
+cost_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;130m'; fi; }   # burnt amber (dim: secondary metric)
 session_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;194m'; fi; } # light green
 socket_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;189m'; fi; }  # pale lavender
 
