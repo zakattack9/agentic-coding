@@ -14,13 +14,13 @@ use_color=1
 [ -n "$NO_COLOR" ] && use_color=0
 
 dir_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;117m'; fi; }     # sky blue
-model_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;147m'; fi; }   # light purple
+model_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;116m'; fi; }  # soft teal
 version_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;189m'; fi; } # pale lavender
 sep_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;249m'; fi; }     # light gray
 style_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;244m'; fi; }  # dim gray (row 3)
 metric_gray() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;245m'; fi; }  # gray (row 2 duration, cost, ram)
 ctx_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;194m'; fi; }    # light green
-git_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;116m'; fi; }    # soft teal
+git_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;147m'; fi; }    # light purple
 session_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;186m'; fi; } # soft yellow
 socket_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;150m'; fi; } # soft green
 
