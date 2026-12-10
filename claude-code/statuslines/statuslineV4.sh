@@ -18,11 +18,11 @@ model_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;147m'; fi; }
 version_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;186m'; fi; } # soft yellow
 sep_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;249m'; fi; }     # light gray
 style_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;245m'; fi; }   # gray
-ram_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;138m'; fi; }    # rose-gray (near the row 3 gray, with a hint of color)
+ram_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;67m'; fi; }     # steel gray-blue (near the row 3 gray, with a hint of color)
 ctx_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;116m'; fi; }     # soft teal
-dur_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;103m'; fi; }    # blue-gray (near the row 3 gray, with a hint of color)
+dur_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;137m'; fi; }    # orange-gray (near the row 3 gray, with a hint of color)
 git_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;150m'; fi; }     # soft green
-cost_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;101m'; fi; }   # olive-gray (near the row 3 gray, with a hint of color)
+cost_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;65m'; fi; }    # sage gray-green (near the row 3 gray, with a hint of color)
 session_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;194m'; fi; } # light green
 socket_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;189m'; fi; }  # pale lavender
 
