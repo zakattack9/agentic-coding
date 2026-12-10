@@ -15,16 +15,16 @@ use_color=1
 
 dir_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;117m'; fi; }     # sky blue
 model_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;147m'; fi; }   # light purple
-version_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;186m'; fi; } # soft yellow
+version_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;189m'; fi; } # pale lavender
 sep_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;249m'; fi; }     # light gray
 style_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;245m'; fi; }   # gray
-ram_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;110m'; fi; }    # pastel steel blue (dimmer than the main metrics)
-ctx_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;150m'; fi; }    # soft green
+ram_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;175m'; fi; }    # pastel pink (dimmer than the main metrics)
+ctx_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;186m'; fi; }    # soft yellow
 dur_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;173m'; fi; }    # pastel salmon-orange (dimmer than the main metrics)
 git_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;116m'; fi; }    # soft teal
 cost_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;108m'; fi; }   # pastel sage (dimmer than the main metrics)
 session_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;194m'; fi; } # light green
-socket_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;189m'; fi; }  # pale lavender
+socket_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;150m'; fi; } # soft green
 
 rst() { if [ "$use_color" -eq 1 ]; then printf '\033[0m'; fi; }
 
