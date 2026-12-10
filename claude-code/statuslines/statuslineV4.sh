@@ -6,7 +6,7 @@ input=$(cat)
 # ---- options ----
 short_dir=1  # 1 = show only last N dirs, 0 = show full path
 dir_levels=3 # number of trailing path components to show when short_dir=1
-wrap_lines=1 # 1 = move a segment that would be cut to a new line, 0 = never wrap
+wrap_lines=1 # 1 = when a row would be cut, pack all segments into as many lines as needed; 0 = never wrap
 reserved_cols=4 # columns Claude Code keeps beside the statusline (2 indent + 2 right; measured on v2.1.341)
 
 # ---- colors ----
@@ -18,11 +18,11 @@ model_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;147m'; fi; }
 version_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;186m'; fi; } # soft yellow
 sep_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;249m'; fi; }     # light gray
 style_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;245m'; fi; }   # gray
-ram_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;218m'; fi; }     # pastel pink
+ram_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;175m'; fi; }     # muted pink (dimmed to match duration)
 ctx_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;116m'; fi; }     # soft teal
 dur_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;173m'; fi; }     # muted salmon
 git_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;150m'; fi; }     # soft green
-cost_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;222m'; fi; }    # light gold
+cost_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;143m'; fi; }    # muted gold (dimmed toward duration)
 session_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;194m'; fi; } # light green
 socket_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;189m'; fi; }  # pale lavender
 
@@ -178,37 +178,56 @@ else
 fi
 
 # ---- render statusline ----
-# Each row is a list of segments joined by " ✦ ". Claude Code cuts any line wider than the
-# terminal with "…", so a segment that would not fit starts a new line instead; a segment is
-# never split, and is cut only if it is wider than the space by itself. COLUMNS is the
-# terminal width Claude Code passes in (updated on resize); without it nothing wraps.
-# Lines after the first start with one space, which Claude Code strips, so it is not counted.
+# The segments are listed by row below, then drawn. When every row fits the terminal, each row
+# is one line with its segments joined by " ✦ ". When any row does not fit (a segment would be
+# cut), the rows are dropped: all segments run in order and each line holds as many whole
+# segments as fit. A segment is never split, and is cut only if it is wider than a line by
+# itself. COLUMNS is the terminal width Claude Code passes in (updated on resize); without it
+# nothing wraps. Lines after the first start with one space, which Claude Code strips, so it
+# is not counted.
 export LC_CTYPE=en_US.UTF-8 # so ${#text} counts characters, not bytes ("✦" is one column)
 max_cols=0
 case "${COLUMNS:-}" in '' | *[!0-9]*) ;; *) [ "$wrap_lines" -eq 1 ] && max_cols=$(( COLUMNS - reserved_cols )) ;; esac
-out=""
-line_cols=0  # visible width of the current line
-line_segs=0  # segments on the current line
+seg_rows=()
+seg_colors=()
+seg_texts=()
+row=1
 
-# new_line: end the current line and start the next one.
-new_line() {
-  out="$out"$'\n '
-  line_cols=0
-  line_segs=0
-}
-# seg COLOR_FN TEXT: add one segment, starting a new line first if it would not fit.
+# seg COLOR_FN TEXT: list one segment on the current row.
 seg() {
-  local text=$2
-  if [ "$line_segs" -gt 0 ] && [ "$max_cols" -gt 0 ] && [ $(( line_cols + 3 + ${#text} )) -gt "$max_cols" ]; then
-    new_line
-  fi
-  if [ "$line_segs" -gt 0 ]; then
-    out="$out $(sep_color)✦$(rst) "
-    line_cols=$(( line_cols + 3 ))
-  fi
-  out="$out$($1)$text$(rst)"
-  line_cols=$(( line_cols + ${#text} ))
-  line_segs=$(( line_segs + 1 ))
+  seg_rows+=("$row")
+  seg_colors+=("$1")
+  seg_texts+=("$2")
+}
+
+# draw rows|fill: build $out from the segments, one line per row ("rows") or packed ("fill").
+# Sets overflow=1 when a segment had to move to a new line.
+draw() {
+  local i text cur_row=1 line_cols=0 line_segs=0
+  out=""
+  overflow=0
+  for (( i = 0; i < ${#seg_texts[@]}; i++ )); do
+    text=${seg_texts[i]}
+    if [ "$1" = rows ] && [ "${seg_rows[i]}" != "$cur_row" ]; then
+      out="$out"$'\n '
+      cur_row=${seg_rows[i]}
+      line_cols=0
+      line_segs=0
+    fi
+    if [ "$line_segs" -gt 0 ] && [ "$max_cols" -gt 0 ] && [ $(( line_cols + 3 + ${#text} )) -gt "$max_cols" ]; then
+      overflow=1
+      out="$out"$'\n '
+      line_cols=0
+      line_segs=0
+    fi
+    if [ "$line_segs" -gt 0 ]; then
+      out="$out $(sep_color)✦$(rst) "
+      line_cols=$(( line_cols + 3 ))
+    fi
+    out="$out$(${seg_colors[i]})$text$(rst)"
+    line_cols=$(( line_cols + ${#text} ))
+    line_segs=$(( line_segs + 1 ))
+  done
 }
 
 # row 1: directory, git, model, effort
@@ -220,7 +239,7 @@ if [ -n "$effort_level" ] && [ "$effort_level" != "null" ]; then
 fi
 
 # row 2: context, usage, socket ID, duration, cost, ram
-new_line
+row=2
 seg ctx_color "${ctx_pct}% ctx"
 if [ -n "$session_txt" ]; then
   seg session_color "$session_txt"
@@ -233,7 +252,7 @@ seg cost_color "\$$total_cost"
 seg ram_color "$ram_usage"
 
 # row 3 (all gray): account email, cc version, session id, output style
-new_line
+row=3
 [ -n "$account_email" ] && seg style_color "$account_email"
 if [ -n "$cc_version" ] && [ "$cc_version" != "null" ]; then
   seg style_color "v$cc_version"
@@ -245,4 +264,6 @@ if [ -n "$output_style" ] && [ "$output_style" != "null" ]; then
   seg style_color "$output_style"
 fi
 
+draw rows
+[ "$overflow" -eq 1 ] && draw fill
 printf '%s\n' "$out"
