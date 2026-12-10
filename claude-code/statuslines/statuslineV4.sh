@@ -35,8 +35,6 @@ if command -v jq >/dev/null 2>&1; then
   model_name=$(echo "$input" | jq -r '.model.display_name // "Claude"' 2>/dev/null)
   cc_version=$(echo "$input" | jq -r '.version // ""' 2>/dev/null)
   session_id=$(echo "$input" | jq -r '.session_id // ""' 2>/dev/null)
-  # the session's title (auto-generated or set with /rename or --name)
-  session_title=$(echo "$input" | jq -r '.session_name // ""' 2>/dev/null)
   output_style=$(echo "$input" | jq -r '.output_style.name // ""' 2>/dev/null)
   # .effort.level is absent (not null) when the model doesn't support effort
   effort_level=$(echo "$input" | jq -r '.effort.level // ""' 2>/dev/null)
@@ -52,7 +50,6 @@ else
   model_name="Claude"
   cc_version=""
   session_id=""
-  session_title=""
   output_style=""
   effort_level=""
   ctx_pct=0
@@ -235,7 +232,7 @@ seg dur_color "$dur_txt"
 seg cost_color "\$$total_cost"
 seg ram_color "$ram_usage"
 
-# row 3 (all gray): account email, cc version, session id, session title, output style
+# row 3 (all gray): account email, cc version, session id, output style
 new_line
 [ -n "$account_email" ] && seg style_color "$account_email"
 if [ -n "$cc_version" ] && [ "$cc_version" != "null" ]; then
@@ -243,9 +240,6 @@ if [ -n "$cc_version" ] && [ "$cc_version" != "null" ]; then
 fi
 if [ -n "$session_id" ] && [ "$session_id" != "null" ]; then
   seg style_color "$session_id"
-fi
-if [ -n "$session_title" ] && [ "$session_title" != "null" ]; then
-  seg style_color "$session_title"
 fi
 if [ -n "$output_style" ] && [ "$output_style" != "null" ]; then
   seg style_color "$output_style"
