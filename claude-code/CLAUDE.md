@@ -20,3 +20,9 @@ Refer to `PLUGIN-SETUP.md` at the repo root for context on the marketplace archi
 ## Skills
 
 Skills live at `plugins/<name>/skills/<skill>/SKILL.md`. Use the `skill-creator` skill to scaffold or revise any skill — don't hand-roll structure. Authoring patterns (frontmatter, determinism via scripts/hooks, defensive input handling, output skeletons, naming, hygiene) are in `rules/writing-skills.md`, which auto-loads when editing skill files.
+
+## Global config
+
+These files are the live copies every account uses, through symlinks, so edit them here and never in `~/.claude`:
+- `global/user-CLAUDE.md`, linked from `~/.claude/CLAUDE.md` (each claudeo account's `CLAUDE.md` links to that).
+- `statuslines/statuslineV4.sh`, linked from `~/.claude/statuslines/statuslineV4.sh`.

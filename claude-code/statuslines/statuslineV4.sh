@@ -6,6 +6,8 @@ input=$(cat)
 # ---- options ----
 short_dir=1  # 1 = show only last N dirs, 0 = show full path
 dir_levels=3 # number of trailing path components to show when short_dir=1
+wrap_lines=1 # 1 = move a segment that would be cut to a new line, 0 = never wrap
+reserved_cols=4 # columns Claude Code keeps beside the statusline (2 indent + 2 right; measured on v2.1.341)
 
 # ---- colors ----
 use_color=1
@@ -24,7 +26,9 @@ cost_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;222m'; fi; } 
 session_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;194m'; fi; } # light green
 sessid_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;103m'; fi; }  # muted periwinkle-gray
 ostyle_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;139m'; fi; }  # muted mauve-gray
-agent_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;109m'; fi; }   # muted slate teal
+name_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;109m'; fi; }    # muted slate teal
+socket_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;189m'; fi; }  # pale lavender
+email_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;102m'; fi; }   # muted gray-blue
 
 rst() { if [ "$use_color" -eq 1 ]; then printf '\033[0m'; fi; }
 
@@ -76,13 +80,53 @@ if [ "$has_jq" -eq 1 ] && [ -r "$HOME/.config/brain/home" ]; then
   fi
 fi
 
-# ---- agent name ----
-# The name ListAgents, SendMessage and `claude agents` use (e.g. "brain-f5"); each
-# live session records it in <config dir>/sessions/<pid>.json.
-agent_name=""
-if [ "$has_jq" -eq 1 ] && [ -n "$session_id" ]; then
-  sess_file=$(grep -lF "\"$session_id\"" "${CLAUDE_CONFIG_DIR:-$HOME/.claude}"/sessions/*.json 2>/dev/null | head -1)
-  [ -n "$sess_file" ] && agent_name=$(jq -r '.name // ""' "$sess_file" 2>/dev/null)
+# ---- session name ----
+# The short name Claude Code derives for a session from its folder (e.g. "presspoint-8e"),
+# read from <config dir>/sessions/<pid>.json while its nameSource is "derived". Claude Code
+# replaces it when the session gets a title (auto or /rename), so each one seen is kept in
+# <config dir>/statusline-names/<session id> and shown from there after that. A session
+# whose short name was never seen shows none.
+conf_dir=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
+sess_file=""
+if [ "$has_jq" -eq 1 ] && [ -n "$session_id" ] && [ "$session_id" != "null" ]; then
+  sess_file=$(grep -lF "\"$session_id\"" "$conf_dir"/sessions/*.json 2>/dev/null | head -1)
+fi
+session_short=""
+if [ -n "$session_id" ] && [ "$session_id" != "null" ]; then
+  name_dir="$conf_dir/statusline-names"
+  [ -n "$sess_file" ] && session_short=$(jq -r 'select(.nameSource == "derived") | .name // ""' "$sess_file" 2>/dev/null)
+  if [ -n "$session_short" ]; then
+    saved=""
+    [ -r "$name_dir/$session_id" ] && read -r saved < "$name_dir/$session_id"
+    if [ "$saved" != "$session_short" ]; then
+      mkdir -p "$name_dir" 2>/dev/null && printf '%s\n' "$session_short" > "$name_dir/$session_id" 2>/dev/null
+      find "$name_dir" -type f -mtime +30 -delete 2>/dev/null # forget sessions not seen for 30 days
+    fi
+  elif [ -r "$name_dir/$session_id" ]; then
+    read -r session_short < "$name_dir/$session_id"
+  fi
+fi
+
+# ---- socket ID ----
+# The address other sessions, on any Claude account, message this one at:
+# SendMessage to "uds:/tmp/cc-socks/<socket ID>.sock". It is the session's process id, so it
+# changes when the session restarts or is resumed. A socket outside /tmp/cc-socks shows in full.
+socket_txt=""
+if [ -n "$sess_file" ]; then
+  sock_path=$(jq -r '.messagingSocketPath // ""' "$sess_file" 2>/dev/null)
+  case "$sock_path" in
+    /tmp/cc-socks/*.sock) sock_id=${sock_path#/tmp/cc-socks/}; socket_txt="socket ${sock_id%.sock}" ;;
+    ?*) socket_txt="uds:$sock_path" ;;
+  esac
+fi
+
+# ---- account email ----
+# The Claude account this session runs on, from <config dir>/.claude.json
+# (~/.claude.json for the default account, which has no CLAUDE_CONFIG_DIR).
+account_email=""
+if [ "$has_jq" -eq 1 ]; then
+  if [ -n "$CLAUDE_CONFIG_DIR" ]; then acct_file="${CLAUDE_CONFIG_DIR%/}/.claude.json"; else acct_file="$HOME/.claude.json"; fi
+  [ -r "$acct_file" ] && account_email=$(jq -r '.oauthAccount.emailAddress // ""' "$acct_file" 2>/dev/null)
 fi
 
 # ---- shorten model name ----
@@ -130,7 +174,6 @@ session_txt=""
 if [ -n "$rl_5h_pct" ] || [ -n "$rl_7d_pct" ]; then
   [ -n "$rl_5h_pct" ] && session_txt="${session_txt:+$session_txt | }5h ${rl_5h_pct}%"
   [ -n "$rl_7d_pct" ] && session_txt="${session_txt:+$session_txt | }7d ${rl_7d_pct}%"
-  session_txt="$session_txt "
 fi
 
 # ---- ram usage ----
@@ -150,63 +193,82 @@ fi
 pids=$(printf '%s\n%s\n%s\n' "$pids_name" "$pids_path" "$ppid_match" | awk 'NF{seen[$1]++} END{for (p in seen) print p}')
 
 if [ -z "$pids" ]; then
-  ram_usage="RAM: 0.0MB (0 | 0.0%)"
+  ram_usage="RAM: 0.00GB | 0.0%"
 else
   pidlist=$(echo "$pids" | paste -sd, -)
-  num_procs=$(echo "$pids" | wc -l | tr -d ' ')
   ram_usage=$(LC_ALL=C ps -o %mem=,rss= -p "$pidlist" 2>/dev/null | \
-    awk -v count="$num_procs" 'NF{mem+=$1; rss+=$2; found++}
-         END{
-           if (found==0) {printf "RAM: 0.0MB (0 | 0.0%%)"}
-           else {
-             mb = rss/1024
-             if (mb >= 1000) printf "RAM: %.2fGB (%d | %.1f%%)", mb/1024, found, mem
-             else            printf "RAM: %.1fMB (%d | %.1f%%)", mb, found, mem
-           }
-         }')
+    awk 'NF{mem+=$1; rss+=$2} END{printf "RAM: %.2fGB | %.1f%%", rss/1048576, mem}')
 fi
 
 # ---- render statusline ----
-# line 1: directory, git, model, effort
-printf '%s%s%s' "$(dir_color)" "$current_dir" "$(rst)"
-printf ' %s✦ %s%s%s' "$(sep_color)" "$(git_color)" "$git_branch" "$(rst)"
-printf ' %s✦ %s%s%s' "$(sep_color)" "$(model_color)" "$model_name" "$(rst)"
+# Each row is a list of segments joined by " ✦ ". Claude Code cuts any line wider than the
+# terminal with "…", so a segment that would not fit starts a new line instead; a segment is
+# never split, and is cut only if it is wider than the space by itself. COLUMNS is the
+# terminal width Claude Code passes in (updated on resize); without it nothing wraps.
+# Lines after the first start with one space, which Claude Code strips, so it is not counted.
+export LC_CTYPE=en_US.UTF-8 # so ${#text} counts characters, not bytes ("✦" is one column)
+max_cols=0
+case "${COLUMNS:-}" in '' | *[!0-9]*) ;; *) [ "$wrap_lines" -eq 1 ] && max_cols=$(( COLUMNS - reserved_cols )) ;; esac
+out=""
+line_cols=0  # visible width of the current line
+line_segs=0  # segments on the current line
+
+# new_line: end the current line and start the next one.
+new_line() {
+  out="$out"$'\n '
+  line_cols=0
+  line_segs=0
+}
+# seg COLOR_FN TEXT: add one segment, starting a new line first if it would not fit.
+seg() {
+  local text=$2
+  if [ "$line_segs" -gt 0 ] && [ "$max_cols" -gt 0 ] && [ $(( line_cols + 3 + ${#text} )) -gt "$max_cols" ]; then
+    new_line
+  fi
+  if [ "$line_segs" -gt 0 ]; then
+    out="$out $(sep_color)✦$(rst) "
+    line_cols=$(( line_cols + 3 ))
+  fi
+  out="$out$($1)$text$(rst)"
+  line_cols=$(( line_cols + ${#text} ))
+  line_segs=$(( line_segs + 1 ))
+}
+
+# row 1: directory, git, model, effort
+seg dir_color "$current_dir"
+seg git_color "$git_branch"
+seg model_color "$model_name"
 if [ -n "$effort_level" ] && [ "$effort_level" != "null" ]; then
-  printf ' %s✦ %s%s%s' "$(sep_color)" "$(version_color)" "$effort_level" "$(rst)"
+  seg version_color "$effort_level"
 fi
 
-# line 2: session, ram, context, cost, duration
-printf '\n '
+# row 2: context, usage, socket ID, duration, cost, ram
+new_line
+seg ctx_color "${ctx_pct}% ctx"
 if [ -n "$session_txt" ]; then
-  printf '%s%s%s' "$(session_color)" "$session_txt" "$(rst)"
+  seg session_color "$session_txt"
 else
-  printf '%sNo ongoing session%s ' "$(session_color)" "$(rst)"
+  seg session_color "No ongoing session"
 fi
-printf '%s✦ %s%s%s' "$(sep_color)" "$(ram_color)" "$ram_usage" "$(rst)"
-printf ' %s✦ %s%s%% ctx%s' "$(sep_color)" "$(ctx_color)" "$ctx_pct" "$(rst)"
-printf ' %s✦ %s$%s%s' "$(sep_color)" "$(cost_color)" "$total_cost" "$(rst)"
-printf ' %s✦ %s%s%s' "$(sep_color)" "$(dur_color)" "$dur_txt" "$(rst)"
+[ -n "$socket_txt" ] && seg socket_color "$socket_txt"
+seg dur_color "$dur_txt"
+seg cost_color "\$$total_cost"
+seg ram_color "$ram_usage"
 
-# line 3: cc version, session id, agent name, output style
-printf '\n '
-row3_started=0
+# row 3: cc version, session id, session name, output style, account email
+new_line
 if [ -n "$cc_version" ] && [ "$cc_version" != "null" ]; then
-  printf '%sv%s%s' "$(style_color)" "$cc_version" "$(rst)"
-  row3_started=1
+  seg style_color "v$cc_version"
 fi
 if [ -n "$session_id" ] && [ "$session_id" != "null" ]; then
-  [ "$row3_started" -eq 1 ] && printf ' %s✦ %s' "$(sep_color)" "$(rst)"
-  printf '%s%s%s' "$(sessid_color)" "$session_id" "$(rst)"
-  row3_started=1
+  seg sessid_color "$session_id"
 fi
-if [ -n "$agent_name" ] && [ "$agent_name" != "null" ]; then
-  [ "$row3_started" -eq 1 ] && printf ' %s✦ %s' "$(sep_color)" "$(rst)"
-  printf '%s%s%s' "$(agent_color)" "$agent_name" "$(rst)"
-  row3_started=1
+if [ -n "$session_short" ]; then
+  seg name_color "$session_short"
 fi
 if [ -n "$output_style" ] && [ "$output_style" != "null" ]; then
-  [ "$row3_started" -eq 1 ] && printf ' %s✦ %s' "$(sep_color)" "$(rst)"
-  printf '%s%s%s' "$(ostyle_color)" "$output_style" "$(rst)"
-  row3_started=1
+  seg ostyle_color "$output_style"
 fi
-printf '\n'
+[ -n "$account_email" ] && seg email_color "$account_email"
+
+printf '%s\n' "$out"
