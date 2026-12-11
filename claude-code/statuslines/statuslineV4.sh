@@ -17,11 +17,11 @@ dir_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;117m'; fi; }  
 model_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;116m'; fi; }  # soft teal
 version_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;186m'; fi; } # soft yellow
 sep_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;249m'; fi; }     # light gray
-style_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;244m'; fi; }  # dim gray (row 3)
-metric_gray() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;245m'; fi; }  # gray (row 2 duration, cost, ram)
-ctx_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;194m'; fi; }    # light green
+metric_gray() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;245m'; fi; }  # gray (row 2 duration and cost, all of row 3)
+email_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;250m'; fi; }  # bright gray (account email)
+ctx_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;218m'; fi; }    # pastel pink
 git_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;147m'; fi; }    # light purple
-session_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;189m'; fi; } # pale lavender
+session_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;216m'; fi; } # pastel orange (usage)
 socket_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;150m'; fi; } # soft green
 
 rst() { if [ "$use_color" -eq 1 ]; then printf '\033[0m'; fi; }
@@ -236,7 +236,7 @@ if [ -n "$effort_level" ] && [ "$effort_level" != "null" ]; then
   seg version_color "$effort_level"
 fi
 
-# row 2: context, usage, socket ID, duration, cost, ram
+# row 2: context, usage, socket ID, account email, duration, cost
 row=2
 seg ctx_color "${ctx_pct}% ctx"
 if [ -n "$session_txt" ]; then
@@ -245,21 +245,21 @@ else
   seg session_color "No ongoing session"
 fi
 [ -n "$socket_txt" ] && seg socket_color "$socket_txt"
+[ -n "$account_email" ] && seg email_color "$account_email"
 seg metric_gray "$dur_txt"
 seg metric_gray "\$$total_cost"
-seg metric_gray "$ram_usage"
 
-# row 3 (all gray): account email, cc version, session id, output style
+# row 3 (all in the row 2 gray): cc version, ram, session id, output style
 row=3
-[ -n "$account_email" ] && seg style_color "$account_email"
 if [ -n "$cc_version" ] && [ "$cc_version" != "null" ]; then
-  seg style_color "v$cc_version"
+  seg metric_gray "v$cc_version"
 fi
+seg metric_gray "$ram_usage"
 if [ -n "$session_id" ] && [ "$session_id" != "null" ]; then
-  seg style_color "$session_id"
+  seg metric_gray "$session_id"
 fi
 if [ -n "$output_style" ] && [ "$output_style" != "null" ]; then
-  seg style_color "$output_style"
+  seg metric_gray "$output_style"
 fi
 
 draw rows
