@@ -19,9 +19,9 @@ version_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;186m'; fi;
 sep_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;249m'; fi; }     # light gray
 metric_gray() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;245m'; fi; }  # gray (row 2 duration and cost, all of row 3)
 email_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;250m'; fi; }  # bright gray (account email)
-ctx_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;218m'; fi; }    # pastel pink
+ctx_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;216m'; fi; }    # pastel orange
 git_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;147m'; fi; }    # light purple
-session_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;216m'; fi; } # pastel orange (usage)
+session_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;218m'; fi; } # pastel pink (usage)
 socket_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;116m'; fi; } # soft teal
 
 rst() { if [ "$use_color" -eq 1 ]; then printf '\033[0m'; fi; }
