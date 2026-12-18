@@ -23,6 +23,7 @@ ctx_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;215m'; fi; }  
 git_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;147m'; fi; }    # light purple
 session_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;218m'; fi; } # pastel pink (usage)
 socket_color() { if [ "$use_color" -eq 1 ]; then printf '\033[0;38;5;116m'; fi; } # soft teal
+warn_color() { if [ "$use_color" -eq 1 ]; then printf '\033[1;38;5;203m'; fi; }   # bold red (system warning)
 
 rst() { if [ "$use_color" -eq 1 ]; then printf '\033[0m'; fi; }
 
@@ -228,7 +229,10 @@ draw() {
   done
 }
 
-# row 1: directory, git, model, effort
+# row 1: system warning (only when ~/.local/bin/claude-steer finds free file slots, open
+# files, memory or disk low; it caches its reading for 15 s), directory, git, model, effort
+steer_txt=$("$HOME/.local/bin/claude-steer" status 2>/dev/null)
+[ -n "$steer_txt" ] && seg warn_color "$steer_txt"
 seg dir_color "$current_dir"
 seg git_color "$git_branch"
 seg model_color "$model_name"
